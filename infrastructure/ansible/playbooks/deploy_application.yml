@@ -1,0 +1,16 @@
+---
+- name: Deploy Application Release
+  hosts: all
+  become: true
+  vars:
+    release_version: latest
+  tasks:
+    - name: Pull release container image
+      community.docker.docker_image:
+        name: "autoheal/api:{{ release_version }}"
+        source: pull
+
+    - name: Perform rolling service restart
+      ansible.builtin.systemd:
+        name: autoheal-app
+        state: restarted

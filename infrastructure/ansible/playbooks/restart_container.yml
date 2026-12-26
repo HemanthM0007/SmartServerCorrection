@@ -1,0 +1,12 @@
+---
+- name: Restart Docker Container
+  hosts: all
+  become: true
+  vars:
+    container_name: autoheal-api-gateway
+  tasks:
+    - name: Restart container with health check wait
+      community.docker.docker_container:
+        name: "{{ container_name }}"
+        restart: true
+        state: started

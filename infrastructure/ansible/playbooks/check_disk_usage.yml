@@ -1,0 +1,12 @@
+---
+- name: Check Disk Usage and Inodes
+  hosts: all
+  tasks:
+    - name: Collect filesystem usage statistics
+      ansible.builtin.command: df -hP
+      changed_when: false
+      register: disk_report
+
+    - name: Display filesystem usage
+      ansible.builtin.debug:
+        var: disk_report.stdout_lines

@@ -1,0 +1,42 @@
+groups:
+  - name: autoheal_infrastructure_alerts
+    rules:
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[2m])) * 100) > 90
+        for: 1m
+        labels:
+          severity: critical
+          category: High CPU usage
+        annotations:
+          summary: "Critical CPU saturation on {{ $labels.instance }}"
+          description: "CPU utilization exceeded 90% for more than 1 minute on {{ $labels.instance }}."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+          category: High memory usage
+        annotations:
+          summary: "Critical memory pressure on {{ $labels.instance }}"
+          description: "Memory utilization exceeded 95% on {{ $labels.instance }}."
+
+      - alert: DiskSpaceExhaustion
+        expr: (1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})) * 100 > 90
+        for: 2m
+        labels:
+          severity: high
+          category: Disk exhaustion
+        annotations:
+          summary: "Low root filesystem headroom on {{ $labels.instance }}"
+          description: "Disk utilization exceeded 90% on {{ $labels.instance }}."
+
+      - alert: HostDown
+        expr: up{job="node-exporter"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: Server unavailable
+        annotations:
+          summary: "Host unreachable: {{ $labels.instance }}"
+          description: "Node Exporter target {{ $labels.instance }} failed health check."

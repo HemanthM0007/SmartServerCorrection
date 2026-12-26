@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: autoheal-prod
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: autoheal-config
+  namespace: autoheal-prod
+data:
+  APP_ENV: "production"
+  PROMETHEUS_URL: "http://prometheus-svc.monitoring.svc.cluster.local:9090"
+  GRAFANA_URL: "http://grafana-svc.monitoring.svc.cluster.local:3000"
+  MONITORING_MODE: "live"
+  SELF_HEALING_ENABLED: "true"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: autoheal-api
+  namespace: autoheal-prod
+  labels:
+    app: autoheal-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: autoheal-api
+  template:
+    metadata:
+      labels:
+        app: autoheal-api
+    spec:
+      containers:
+        - name: autoheal-api
+          image: autoheal/backend:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: autoheal-config
+          env:
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: autoheal-secrets
+                  key: secret-key
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: autoheal-secrets
+                  key: database-url
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: autoheal-api-svc
+  namespace: autoheal-prod
+spec:
+  selector:
+    app: autoheal-api
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: autoheal-web
+  namespace: autoheal-prod
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: autoheal-web
+  template:
+    metadata:
+      labels:
+        app: autoheal-web
+    spec:
+      containers:
+        - name: autoheal-web
+          image: autoheal/frontend:latest
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: autoheal-web-svc
+  namespace: autoheal-prod
+spec:
+  selector:
+    app: autoheal-web
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: LoadBalancer

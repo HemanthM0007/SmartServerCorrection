@@ -1,0 +1,14 @@
+---
+- name: Restart Failed Systemd Services
+  hosts: all
+  become: true
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Restart failed services
+      ansible.builtin.systemd:
+        name: "{{ item.key }}"
+        state: restarted
+      loop: "{{ ansible_facts.services | dict2items }}"
+      when: item.value.state == 'failed'

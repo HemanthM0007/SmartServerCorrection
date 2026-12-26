@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 1m
+
+route:
+  group_by: ["alertname", "instance"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 5m
+  receiver: autoheal-webhook
+
+receivers:
+  - name: autoheal-webhook
+    webhook_configs:
+      - url: "http://host.docker.internal:8000/api/webhooks/prometheus"
+        send_resolved: true

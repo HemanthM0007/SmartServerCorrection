@@ -1,0 +1,13 @@
+---
+- name: Comprehensive Server Health Check
+  hosts: all
+  tasks:
+    - name: Gather host facts
+      ansible.builtin.setup:
+        gather_subset:
+          - min
+          - hardware
+
+    - name: Report host uptime and memory headroom
+      ansible.builtin.debug:
+        msg: "Host {{ inventory_hostname }} memory_mb_free={{ ansible_memfree_mb | default('n/a') }}"

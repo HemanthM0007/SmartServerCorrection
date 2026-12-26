@@ -1,0 +1,17 @@
+---
+- name: Configure Server Hardening and Monitoring Baseline
+  hosts: all
+  become: true
+  tasks:
+    - name: Apply sysctl network and file descriptor tuning
+      ansible.posix.sysctl:
+        name: fs.file-max
+        value: "2097152"
+        state: present
+        reload: true
+
+    - name: Ensure node_exporter service is enabled and running
+      ansible.builtin.systemd:
+        name: node_exporter
+        enabled: true
+        state: started

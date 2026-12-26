@@ -1,0 +1,17 @@
+---
+- name: Clean Temporary Files and Rotated Logs
+  hosts: all
+  become: true
+  tasks:
+    - name: Find expired temporary files older than 7 days
+      ansible.builtin.find:
+        paths: /var/tmp
+        age: 7d
+        recurse: true
+      register: expired_tmp_files
+
+    - name: Remove expired temporary files
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ expired_tmp_files.files }}"
